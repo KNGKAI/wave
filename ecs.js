@@ -11,37 +11,47 @@ export class ECS {
     return id;
   }
 
+  destroyEntity(entity) {
+    if (!this.entities.has(entity)) {
+      return;
+    }
+
+    for (const [, store] of this.components) {
+      store.delete(entity);
+    }
+
+    this.entities.delete(entity);
+  }
+
   addComponent(entity, component) {
     const type = component.constructor.name;
-    let map = this.components.get(type);
-    if (!map) {
-      map = new Map();
-      this.components.set(type, map);
+    let store = this.components.get(type);
+    if (!store) {
+      store = new Map();
+      this.components.set(type, store);
     }
-    map.set(entity, component);
+
+    store.set(entity, component);
+  }
+
+  removeComponent(entity, type) {
+    const store = this.components.get(type);
+    if (store) {
+      store.delete(entity);
+    }
   }
 
   getComponent(entity, type) {
     return this.components.get(type)?.get(entity);
   }
 
+  hasComponent(entity, type) {
+    return this.components.get(type)?.has(entity) ?? false;
+  }
+
   getEntitiesWith(...types) {
     return [...this.entities].filter(entity =>
-      types.every(t => this.components.get(t)?.has(entity))
+      types.every(type => this.components.get(type)?.has(entity))
     );
-  }
-}
-
-export class Transform {
-  constructor(object) {
-    this.object = object;
-  }
-}
-
-export class Velocity {
-  constructor(vx = 0, vy = 0, vz = 0) {
-    this.vx = vx;
-    this.vy = vy;
-    this.vz = vz;
   }
 }
