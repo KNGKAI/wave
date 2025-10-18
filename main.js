@@ -1,99 +1,53 @@
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
-import { ECS, Transform, Velocity } from './ecs.js';
+import { ECS } from './ecs.js';
+import { createRenderer, createScene } from './scene.js';
+import { Transform, PlayerInput, CameraRig } from './components.js';
+import { InputSystem, MovementSystem, CameraSystem } from './systems.js';
 
 const ecs = new ECS();
+const { scene, camera, cube } = createScene();
+const renderer = createRenderer();
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(
-  75,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1000
-);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer.domElement);
+const overlay = document.getElementById('overlay');
+const crosshair = document.getElementById('crosshair');
 
-// Cube entity
-const geometry = new THREE.BoxGeometry();
-const material = new THREE.MeshNormalMaterial();
-const cube = new THREE.Mesh(geometry, material);
-scene.add(cube);
+const playerEntity = ecs.createEntity();
+const playerAnchor = new THREE.Object3D();
+playerAnchor.position.set(0, 0, 5);
+scene.add(playerAnchor);
 
-const cubeEntity = ecs.createEntity();
-ecs.addComponent(cubeEntity, new Transform(cube));
-ecs.addComponent(cubeEntity, new Velocity());
+ecs.addComponent(playerEntity, new Transform(playerAnchor));
+ecs.addComponent(playerEntity, new PlayerInput({ speed: 6 }));
+ecs.addComponent(playerEntity, new CameraRig(camera));
 
-camera.position.z = 5;
+const inputSystem = new InputSystem(renderer, { overlay, crosshair });
+const movementSystem = new MovementSystem();
+const cameraSystem = new CameraSystem();
 
-// Input handling
-const input = { forward: false, back: false, left: false, right: false };
-window.addEventListener('keydown', (e) => {
-  switch (e.code) {
-    case 'ArrowUp':
-    case 'KeyW':
-      input.forward = true;
-      break;
-    case 'ArrowDown':
-    case 'KeyS':
-      input.back = true;
-      break;
-    case 'ArrowLeft':
-    case 'KeyA':
-      input.left = true;
-      break;
-    case 'ArrowRight':
-    case 'KeyD':
-      input.right = true;
-      break;
+const systems = [inputSystem, movementSystem, cameraSystem];
+
+const clock = new THREE.Clock();
+
+function update() {
+  const dt = clock.getDelta();
+
+  for (const system of systems) {
+    system.update(ecs, dt);
   }
-});
-window.addEventListener('keyup', (e) => {
-  switch (e.code) {
-    case 'ArrowUp':
-    case 'KeyW':
-      input.forward = false;
-      break;
-    case 'ArrowDown':
-    case 'KeyS':
-      input.back = false;
-      break;
-    case 'ArrowLeft':
-    case 'KeyA':
-      input.left = false;
-      break;
-    case 'ArrowRight':
-    case 'KeyD':
-      input.right = false;
-      break;
-  }
-});
 
-function inputSystem() {
-  const speed = 2;
-  for (const entity of ecs.getEntitiesWith('Velocity')) {
-    const vel = ecs.getComponent(entity, 'Velocity');
-    vel.vx = ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * speed;
-    vel.vz = ((input.back ? 1 : 0) - (input.forward ? 1 : 0)) * speed;
-  }
-}
-
-let lastTime = performance.now();
-function update(time) {
-  const dt = (time - lastTime) / 1000;
-  lastTime = time;
-
-  inputSystem();
-
-  for (const entity of ecs.getEntitiesWith('Transform', 'Velocity')) {
-    const transform = ecs.getComponent(entity, 'Transform');
-    const vel = ecs.getComponent(entity, 'Velocity');
-    transform.object.position.x += vel.vx * dt;
-    transform.object.position.z += vel.vz * dt;
+  if (cube) {
+    cube.rotation.y += dt * 0.5;
+    cube.rotation.x += dt * 0.2;
   }
 
   renderer.render(scene, camera);
   requestAnimationFrame(update);
 }
+
 requestAnimationFrame(update);
 
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});

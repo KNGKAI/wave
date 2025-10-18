@@ -2,12 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Three.js ECS Demo</title>
+  <title>Wave FPS Scene</title>
   <style>
-    body { margin: 0; overflow: hidden; }
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #050505;
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.1rem;
+      padding: 2rem;
+    }
+
+    #overlay.hidden {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      transition: opacity 0.2s ease;
+      opacity: 0;
+    }
+
+    #crosshair span {
+      width: 2px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 100%;
+      box-shadow:
+        0 -6px 0 rgba(255, 255, 255, 0.65),
+        0 6px 0 rgba(255, 255, 255, 0.65),
+        -6px 0 0 rgba(255, 255, 255, 0.65),
+        6px 0 0 rgba(255, 255, 255, 0.65);
+    }
   </style>
 </head>
 <body>
+  <div id="overlay">
+    Click to start. Use WASD to move, move your mouse to look around, and press ESC to release the pointer lock.
+  </div>
+  <div id="crosshair"><span></span></div>
   <script type="module" src="./main.js"></script>
 </body>
 </html>
